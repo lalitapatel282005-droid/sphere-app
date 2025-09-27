@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sphere Debug</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>Sphere Server Debug</h1>
+    <div id="status">Checking server status...</div>
+    
+    <h3>Quick Tests:</h3>
+    <ul>
+        <li><a href="/api/test">API Test</a></li>
+        <li><a href="/health">Health Check</a></li>
+        <li><a href="/fallback">Fallback Page</a></li>
+    </ul>
+
+    <script>
+        async function checkStatus() {
+            const statusDiv = document.getElementById('status');
+            
+            try {
+                const response = await fetch('/api/test');
+                const data = await response.json();
+                statusDiv.innerHTML = `<div class="status success">✅ Server is working! Response: ${JSON.stringify(data)}</div>`;
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="status error">❌ Server error: ${error.message}</div>`;
+            }
+        }
+        
+        checkStatus();
+    </script>
+</body>
+</html>

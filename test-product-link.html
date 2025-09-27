@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Product Link Feature Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-case { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 8px; }
+        .button { padding: 10px 20px; background: #4F46E5; color: white; border: none; border-radius: 6px; cursor: pointer; }
+        .url-input { width: 300px; padding: 8px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Product Link Feature Test</h1>
+    
+    <div class="test-case">
+        <h3>Test Dynamic Button Text Generation</h3>
+        <input type="text" class="url-input" id="urlInput" placeholder="Enter a URL to test" value="https://etsy.com/shop/example">
+        <button class="button" onclick="testButtonText()">Test Button Text</button>
+        <div id="result"></div>
+    </div>
+
+    <div class="test-case">
+        <h3>Example URLs and Expected Button Text:</h3>
+        <ul>
+            <li><strong>https://etsy.com/shop/example</strong> → "Shop on Etsy"</li>
+            <li><strong>https://instagram.com/profile</strong> → "View on Instagram"</li>
+            <li><strong>https://amazon.com/product</strong> → "Buy on Amazon"</li>
+            <li><strong>https://netflix.com/title/example</strong> → "Watch on Netflix"</li>
+            <li><strong>https://youtube.com/channel</strong> → "Watch on YouTube"</li>
+            <li><strong>https://example.com</strong> → "Visit Website"</li>
+        </ul>
+    </div>
+
+    <script>
+        // Copy of the getButtonTextForUrl function
+        function getButtonTextForUrl(url) {
+            if (!url) return 'Visit Link';
+            
+            try {
+                const domain = new URL(url).hostname.toLowerCase();
+                
+                // Social media platforms
+                if (domain.includes('instagram.com')) return 'View on Instagram';
+                if (domain.includes('twitter.com') || domain.includes('x.com')) return 'View on Twitter';
+                if (domain.includes('facebook.com')) return 'View on Facebook';
+                if (domain.includes('tiktok.com')) return 'View on TikTok';
+                if (domain.includes('youtube.com')) return 'Watch on YouTube';
+                if (domain.includes('linkedin.com')) return 'View on LinkedIn';
+                
+                // E-commerce platforms
+                if (domain.includes('etsy.com')) return 'Shop on Etsy';
+                if (domain.includes('amazon.com')) return 'Buy on Amazon';
+                if (domain.includes('ebay.com')) return 'Shop on eBay';
+                if (domain.includes('shopify.com')) return 'Shop Now';
+                
+                // Streaming platforms
+                if (domain.includes('netflix.com')) return 'Watch on Netflix';
+                if (domain.includes('hulu.com')) return 'Watch on Hulu';
+                if (domain.includes('disneyplus.com')) return 'Watch on Disney+';
+                if (domain.includes('primevideo.com')) return 'Watch on Prime Video';
+                if (domain.includes('hbomax.com')) return 'Watch on HBO Max';
+                
+                // Generic fallback
+                return 'Visit Website';
+            } catch {
+                return 'Visit Link';
+            }
+        }
+
+        function testButtonText() {
+            const url = document.getElementById('urlInput').value;
+            const buttonText = getButtonTextForUrl(url);
+            document.getElementById('result').innerHTML = `
+                <p><strong>URL:</strong> ${url}</p>
+                <p><strong>Button Text:</strong> "${buttonText}"</p>
+                <button class="button">${buttonText}</button>
+            `;
+        }
+
+        // Test on page load
+        testButtonText();
+    </script>
+</body>
+</html>

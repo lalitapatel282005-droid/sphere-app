@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Settings Fix Tool</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .section {
+      margin-bottom: 30px;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+    .section h3 {
+      color: #333;
+      margin-top: 0;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .success { color: green; font-weight: bold; }
+    .error { color: red; font-weight: bold; }
+    .info { color: blue; font-weight: bold; }
+    input, textarea {
+      width: 100%;
+      padding: 8px;
+      margin: 5px 0;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    .result {
+      background: #f8f9fa;
+      padding: 10px;
+      border-radius: 4px;
+      margin: 10px 0;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔧 Settings Fix Tool</h1>
+    <p>यह tool आपको settings में होने वाली problems को fix करने में help करेगा।</p>
+
+    <!-- Step Sections -->
+    <div class="section">
+      <h3>Step 1: Browser Data Clear करें</h3>
+      <button onclick="clearBrowserData()">Clear Browser Data</button>
+      <div id="clearResult" class="result"></div>
+    </div>
+
+    <div class="section">
+      <h3>Step 2: Fresh Login करें</h3>
+      <input type="email" id="email" placeholder="Email" value="test8@example.com">
+      <input type="password" id="password" placeholder="Password" value="test123">
+      <button onclick="login()">Login</button>
+      <div id="loginResult" class="result"></div>
+    </div>
+
+    <div class="section">
+      <h3>Step 3: Settings Test करें</h3>
+      <button onclick="getSettings()">Get Current Settings</button>
+      <button onclick="updateSettings()">Update Settings</button>
+      <div id="settingsResult" class="result"></div>
+    </div>
+
+    <div class="section">
+      <h3>Step 4: Manual Settings Update</h3>
+      <textarea id="bio" placeholder="Bio" rows="3">This is my updated bio from fix tool</textarea>
+      <input type="text" id="displayName" placeholder="Display Name" value="Updated Display Name">
+      <button onclick="manualUpdate()">Manual Update</button>
+      <div id="manualResult" class="result"></div>
+    </div>
+
+    <div class="section">
+      <h3>Step 5: Token Debug</h3>
+      <button onclick="checkToken()">Check Token Validity</button>
+      <button onclick="decodeToken()">Decode Token</button>
+      <button onclick="autoRefreshToken()">Auto Refresh Token</button>
+      <div id="tokenResult" class="result"></div>
+    </div>
+
+    <div class="section">
+      <h3>Step 6: Complete Test</h3>
+      <button onclick="runCompleteTest()">Run Complete Test</button>
+      <div id="completeTestResult" class="result"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentToken = null;
+
+    function clearBrowserData() {
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+        document.cookie.split(";").forEach(c => {
+          document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+        });
+        document.getElementById('clearResult').innerHTML = '<span class="success">✅ Browser data cleared successfully!</span>';
+      } catch (error) {
+        document.getElementById('clearResult').innerHTML = '<span class="error">❌ Error clearing data: ' + error.message + '</span>';
+      }
+    }
+
+    async function login() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        const response = await fetch('http://localhost:5000/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.token) {
+          currentToken = data.token;
+          localStorage.setItem('token', data.token);
+          document.getElementById('loginResult').innerHTML = 
+            '<span class="success">✅ Login successful!</span>\n' +
+            'Token: ' + data.token.substring(0, 50) + '...\n' +
+            'User: ' + JSON.stringify(data.user || {}, null, 2);
+        } else {
+          document.getElementById('loginResult').innerHTML = 
+            '<span class="error">❌ Login failed: ' + (data.message || 'Unknown error') + '</span>';
+        }
+      } catch (error) {
+        document.getElementById('loginResult').innerHTML = 
+          '<span class="error">❌ Network error: ' + error.message + '</span>';
+      }
+    }
+
+    async function getSettings() {
+      const token = currentToken || localStorage.getItem('token');
+      if (!token) return showError('settingsResult', 'No token found. Please login first.');
+
+      try {
+        const response = await fetch('http://localhost:5000/api/settings', {
+          method: 'GET',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await response.json();
+        if (response.ok) {
+          showSuccess('settingsResult', 'Settings retrieved successfully!\n' + JSON.stringify(data, null, 2));
+        } else {
+          showError('settingsResult', data.message || 'Error getting settings');
+        }
+      } catch (error) {
+        showError('settingsResult', error.message);
+      }
+    }
+
+    async function updateSettings() {
+      const token = currentToken || localStorage.getItem('token');
+      if (!token) return showError('settingsResult', 'No token found. Please login first.');
+
+      const updateData = {
+        bio: "This is my updated bio from fix tool",
+        displayName: "Updated Display Name"
+      };
+
+      try {
+        const response = await fetch('http://localhost:5000/api/settings', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify(updateData)
+        });
+        const data = await response.json();
+        if (response.ok) {
+          showSuccess('settingsResult', 'Settings updated successfully!\n' + JSON.stringify(data, null, 2));
+        } else {
+          showError('settingsResult', data.message || 'Error updating settings');
+        }
+      } catch (error) {
+        showError('settingsResult', error.message);
+      }
+    }
+
+    async function manualUpdate() {
+      const token = currentToken || localStorage.getItem('token');
+      if (!token) return showError('manualResult', 'No token found. Please login first.');
+
+      const bio = document.getElementById('bio').value;
+      const displayName = document.getElementById('displayName').value;
+
+      try {
+        const response = await fetch('http://localhost:5000/api/settings', {
+          method: 'PATCH',
+          headers: {
+            'Content 
+            body: JSON.stringify(updateData)
+        });
+        const data = await response.json();
+        if (response.ok) {
+          showSuccess('manualResult', 'Manual update successful!\n' + JSON.stringify(data, null, 2));
+        } else {
+          showError('manualResult', data.message || 'Error in manual update');
+        }
+      } catch (error) {
+        showError('manualResult', error.message);
+      }
+    }
+
+    function checkToken() {
+      const token = currentToken || localStorage.getItem('token');
+      if (!token) return showError('tokenResult', 'No token found.');
+
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const now = Math.floor(Date.now() / 1000);
+        const isExpired = payload.exp < now;
+        document.getElementById('tokenResult').innerHTML =
+          '<span class="info">🔍 Token Analysis:</span>\n' +
+          'Issued at: ' + new Date(payload.iat * 1000).toLocaleString() + '\n' +
+          'Expires at: ' + new Date(payload.exp * 1000).toLocaleString() + '\n' +
+          'User ID: ' + (payload.userId || 'Not found') + '\n' +
+          'Status: ' + (isExpired ? '<span class="error">❌ EXPIRED</span>' : '<span class="success">✅ VALID</span>');
+      } catch (error) {
+        showError('tokenResult', 'Error decoding token: ' + error.message);
+      }
+    }
+
+    function decodeToken() {
+      const token = currentToken || localStorage.getItem('token');
+      if (!token) return showError('tokenResult', 'No token found.');
+
+      try {
+        const header = JSON.parse(atob(token.split('.')[0]));
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        document.getElementById('tokenResult').innerHTML =
+          '<span class="info">🔍 Full Token Decode:</span>\n' +
+          'Header: ' + JSON.stringify(header, null, 2) + '\n\n' +
+          'Payload: ' + JSON.stringify(payload, null, 2);
+      } catch (error) {
+        showError('tokenResult', 'Error decoding token: ' + error.message);
+      }
+    }
+
+    async function autoRefreshToken() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      if (!email || !password) return showError('tokenResult', 'Please enter email and password first.');
+
+      try {
+        const response = await fetch('http://localhost:5000/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await response.json();
+        if (response.ok && data.token) {
+          currentToken = data.token;
+          localStorage.setItem('token', data.token);
+          showSuccess('tokenResult', 'Token refreshed successfully!\nNew Token: ' + data.token.substring(0, 50) + '...\nUser: ' + JSON.stringify(data.user || {}, null, 2));
+        } else {
+          showError('tokenResult', data.message || 'Token refresh failed');
+        }
+      } catch (error) {
+        showError('tokenResult', error.message);
+      }
+    }
+
+    async function runCompleteTest() {
+      const resultDiv = document.getElementById('completeTestResult');
+      resultDiv.innerHTML = '<span class="info">🔄 Running complete test...</span>';
+
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+        resultDiv.innerHTML += '\n✅ Step 1: Browser data cleared';
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const loginResponse = await fetch('http://localhost:5000/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const loginData = await loginResponse.json();
+        if (!loginResponse.ok) throw new Error('Login failed: ' + loginData.message);
+
+        currentToken = loginData.token;
+        localStorage.setItem('token', loginData.token);
+        resultDiv.innerHTML += '\n✅ Step 2: Login successful';
+
+        const getResponse = await fetch('http://localhost:5000/api/settings', {
+          method: 'GET',
+          headers: { 'Authorization': 'Bearer ' + currentToken }
+        });
+        const getData = await getResponse.json();
+        if (!getResponse.ok) throw new Error('Get settings failed: ' + getData.message);
+        resultDiv.innerHTML += '\n✅ Step 3: Get settings successful';
+
+        const updateData = {
+          bio: "Complete test bio update",
+          displayName: "Complete Test User"
+        };
+        const updateResponse = await fetch('http://localhost:5000/api/settings', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + currentToken
+          },
+          body: JSON.stringify(updateData)
+        });
+        const updateResult = await updateResponse.json();
+        if (!updateResponse.ok) throw new Error('Update settings failed: ' + updateResult.message);
+
+        resultDiv.innerHTML =
+          '<span class="success">🎉 Complete test passed successfully!</span>\n' +
+          'Final settings: ' + JSON.stringify(updateResult, null, 2);
+      } catch (error) {
+        showError('completeTestResult', 'Complete test failed: ' + error.message);
+      }
+    }
+
+    function showError(id, message) {
+      document.getElementById(id).innerHTML = '<span class="error">❌ ' + message + '</span>';
+    }
+
+    function showSuccess(id, message) {
+      document.getElementById(id).innerHTML = '<span class="success">✅ ' + message + '</span>';
+    }
+
+    window.onload = function () {
+      const savedToken = localStorage.getItem('token');
+      if (savedToken) {
+        currentToken = savedToken;
+        try {
+          const payload = JSON.parse(atob(savedToken.split('.')[1]));
+          const now = Math.floor(Date.now() / 1000);
+          const isExpired = payload.exp < now;
+          if (isExpired) {
+            showError('loginResult', 'Token expired! Please login again.');
+            localStorage.removeItem('token');
+            currentToken = null;
+          } else {
+            showSuccess('loginResult', 'ℹ️ Valid token found. You can proceed with settings test.');
+          }
+        } catch (error) {
+          showError('loginResult', 'Invalid token found. Please login again.');
+          localStorage.removeItem('token');
+          currentToken = null;
+        }
+      }
+    };
+  </script>
+</body>
+</html>
